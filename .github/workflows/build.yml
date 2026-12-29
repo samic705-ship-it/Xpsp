@@ -1,0 +1,17 @@
+name: Build PRX
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/pspdev/pspdev:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make
+      - name: Upload plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: padbridge-prx
+          path: padbridge.prx
