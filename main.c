@@ -36,7 +36,7 @@ static void map_ds3(const unsigned char *r) {
 
 static unsigned char axis_x(int v) { return (unsigned char)(128 + (v >> 8)); }
 static unsigned char axis_y(int v) { return (unsigned char)(127 - (v >> 8)); }
-static int s16(const unsigned char *p) { return (short)(p[0] | (p[1] << 8)); }
+static int rd16(const unsigned char *p) { return (short)(p[0] | (p[1] << 8)); }
 
 static void ds3_fill(unsigned char *d, unsigned int b2, unsigned int b3, int lx, int ly, int rx, int ry) {
     memset(d, 0, 49);
@@ -69,11 +69,11 @@ static int x360_to_ds3(const unsigned char *x, unsigned char *d) {
     if (x[3] & 0x80) b3 |= 0x10;
     if (x[4] > 0x80) b3 |= 0x01;
     if (x[5] > 0x80) b3 |= 0x02;
-    ds3_fill(d, b2, b3, s16(x + 6), s16(x + 8), s16(x + 10), s16(x + 12));
+    ds3_fill(d, b2, b3, rd16(x + 6), rd16(x + 8), rd16(x + 10), rd16(x + 12));
     return 1;
 }
 
-/* Xbox One wired: input report type 0x20 (offsets from memory, verify with a dump) */
+/* Xbox One wired: report type 0x20 (offsets from memory, verify with a dump) */
 static int xone_to_ds3(const unsigned char *x, unsigned char *d) {
     if (x[0] != 0x20) return 0;
     unsigned int b2 = 0, b3 = 0;
@@ -93,12 +93,12 @@ static int xone_to_ds3(const unsigned char *x, unsigned char *d) {
     if (x[5] & 0x80) b2 |= 0x04;
     if ((x[6] | (x[7] << 8)) > 512) b3 |= 0x01;
     if ((x[8] | (x[9] << 8)) > 512) b3 |= 0x02;
-    ds3_fill(d, b2, b3, s16(x + 10), s16(x + 12), s16(x + 14), s16(x + 16));
+    ds3_fill(d, b2, b3, rd16(x + 10), rd16(x + 12), rd16(x + 14), rd16(x + 16));
     return 1;
 }
 
 /* Call for every report read from the pad */
-static void feed_pad(const unsigned char *r) {
+static void __attribute__((unused)) feed_pad(const unsigned char *r) {
     unsigned char ds3[49];
     switch (pad_type) {
     case PAD_DS3:  map_ds3(r); break;
@@ -143,7 +143,7 @@ int module_start(SceSize args, void *argp) {
     u32 addr = sctrlHENFindFunction("sceController_Service", "sceCtrl", 0x1F803938);
     if (addr) {
         orig_read = (void *)addr;
-        sctrlHENPatchSyscall(addr, hook_read);
+        sctrlHENPatchSyscall((void *)addr, (void *)hook_read);
         sceKernelDcacheWritebackAll();
         sceKernelIcacheClearAll();
     }
